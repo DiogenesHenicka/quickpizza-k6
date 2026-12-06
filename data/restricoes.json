@@ -1,0 +1,47 @@
+[
+  {
+    "perfil": "Sem restrição",
+    "maxCaloriesPerSlice": 1000,
+    "mustBeVegetarian": false,
+    "excludedIngredients": [],
+    "excludedTools": [],
+    "maxNumberOfToppings": 5,
+    "minNumberOfToppings": 2
+  },
+  {
+    "perfil": "Vegetariano",
+    "maxCaloriesPerSlice": 1000,
+    "mustBeVegetarian": true,
+    "excludedIngredients": [],
+    "excludedTools": [],
+    "maxNumberOfToppings": 5,
+    "minNumberOfToppings": 2
+  },
+  {
+    "perfil": "Sem pepperoni e sem bacon",
+    "maxCaloriesPerSlice": 1000,
+    "mustBeVegetarian": false,
+    "excludedIngredients": ["Pepperoni", "Bacon"],
+    "excludedTools": [],
+    "maxNumberOfToppings": 5,
+    "minNumberOfToppings": 2
+  },
+  {
+    "perfil": "Vegetariano sem mozzarella, cortada sem faca",
+    "maxCaloriesPerSlice": 1000,
+    "mustBeVegetarian": true,
+    "excludedIngredients": ["Mozzarella"],
+    "excludedTools": ["Knife"],
+    "maxNumberOfToppings": 3,
+    "minNumberOfToppings": 1
+  },
+  {
+    "perfil": "Só cortador de pizza",
+    "maxCaloriesPerSlice": 1000,
+    "mustBeVegetarian": false,
+    "excludedIngredients": [],
+    "excludedTools": ["Knife", "Scissors"],
+    "maxNumberOfToppings": 4,
+    "minNumberOfToppings": 1
+  }
+]

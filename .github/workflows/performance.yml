@@ -1,0 +1,85 @@
+name: Testes de performance (k6)
+
+# A cada push: smoke + carga. Estresse, pico e resistência: disparo manual (Run workflow).
+# Todos rodam contra uma cópia do QuickPizza que sobe dentro do próprio runner (Docker),
+# para não gerar carga no site público, que é compartilhado.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      teste:
+        description: "Qual teste rodar"
+        type: choice
+        options: [smoke, load, stress, spike, soak]
+        default: stress
+      duracao_soak:
+        description: "Duração do teste de resistência (soak)"
+        required: false
+        default: "10m"
+
+env:
+  K6_VERSION: "2.4.0"
+  BASE_URL: http://localhost:3333
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    services:
+      quickpizza:
+        image: ghcr.io/grafana/quickpizza-local:latest
+        ports:
+          - 3333:3333
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v7
+
+      - name: Instalar k6 ${{ env.K6_VERSION }}
+        run: |
+          curl -sSL "https://github.com/grafana/k6/releases/download/v${K6_VERSION}/k6-v${K6_VERSION}-linux-amd64.tar.gz" | tar xz
+          sudo mv "k6-v${K6_VERSION}-linux-amd64/k6" /usr/local/bin/k6
+          k6 version
+
+      - name: Aguardar o QuickPizza local ficar pronto
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf "$BASE_URL/api/names" > /dev/null && echo "QuickPizza no ar" && exit 0
+            sleep 2
+          done
+          echo "QuickPizza não respondeu" && exit 1
+
+      - name: Definir testes desta execução
+        id: plano
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "testes=${{ github.event.inputs.teste }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "testes=smoke load" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Rodar k6
+        env:
+          K6_WEB_DASHBOARD: "true"
+          DURACAO: ${{ github.event.inputs.duracao_soak || '10m' }}
+        run: |
+          mkdir -p relatorios
+          status=0
+          for teste in ${{ steps.plano.outputs.testes }}; do
+            echo "::group::k6 run tests/${teste}.js"
+            K6_WEB_DASHBOARD_EXPORT="relatorios/${teste}.html" \
+              k6 run --no-color --summary-export "relatorios/${teste}-resumo.json" "tests/${teste}.js" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+      - name: Publicar relatórios
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorios-k6
+          path: relatorios/

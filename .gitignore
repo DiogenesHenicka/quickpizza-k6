@@ -1,0 +1,3 @@
+relatorios/
+*.html
+!docs/**/*.html
